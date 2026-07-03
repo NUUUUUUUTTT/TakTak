@@ -1,0 +1,16 @@
+{
+  "name": "tak-tak-server",
+  "version": "1.0.0",
+  "description": "tak tak — Family E2E Messenger server",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "migrate": "node migrate.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.0",
+    "pg": "^8.13.0",
+    "ws": "^8.18.0"
+  }
+}

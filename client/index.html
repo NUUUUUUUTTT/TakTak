@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>tak tak</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d12;--bg2:#16161e;--bg3:#1e1e2a;--bg4:#262636;
+  --text:#e0e0e8;--text2:#8888a0;--text3:#555568;
+  --accent:#6dd400;--accent2:#5bb800;--accent-dim:rgba(109,212,0,.12);
+  --red:#e04040;--border:#2a2a3a;
+  --sidebar-w:280px;--header-h:56px;
+  --radius:12px;--radius-sm:8px;
+}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text)}
+input,button,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+
+#auth{display:flex;align-items:center;justify-content:center;height:100vh;padding:20px}
+.auth-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:40px;width:100%;max-width:380px}
+.auth-box h1{text-align:center;font-size:28px;font-weight:700;margin-bottom:4px}
+.auth-box h1 span{background:linear-gradient(135deg,var(--accent),#a0ff60);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.auth-box .subtitle{text-align:center;color:var(--text2);font-size:13px;margin-bottom:28px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.field input{width:100%;padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);outline:none;transition:border .2s}
+.field input:focus{border-color:var(--accent)}
+.btn{width:100%;padding:12px;border:none;border-radius:var(--radius-sm);font-weight:600;font-size:14px;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:var(--accent2)}
+.btn-secondary{background:transparent;color:var(--text2);border:1px solid var(--border);margin-top:8px}
+.btn-secondary:hover{color:var(--text);border-color:var(--text3)}
+.auth-toggle{text-align:center;margin-top:16px;font-size:13px;color:var(--text2)}
+.auth-toggle a{cursor:pointer}
+.auth-error{color:var(--red);font-size:13px;text-align:center;margin-bottom:12px;display:none}
+
+#app{display:none;height:100vh;flex-direction:row}
+.sidebar{width:var(--sidebar-w);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.sidebar-header h2{font-size:18px;font-weight:700}
+.sidebar-header h2 span{background:linear-gradient(135deg,var(--accent),#a0ff60);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sidebar-header button{background:none;border:none;color:var(--text2);cursor:pointer;padding:6px;border-radius:6px;font-size:18px}
+.sidebar-header button:hover{color:var(--accent);background:var(--accent-dim)}
+.chat-list{flex:1;overflow-y:auto;padding:8px}
+.chat-item{display:flex;align-items:center;padding:12px;border-radius:var(--radius-sm);cursor:pointer;transition:background .15s;gap:12px}
+.chat-item:hover,.chat-item.active{background:var(--bg3)}
+.chat-item.active{border-left:3px solid var(--accent);padding-left:9px}
+.chat-avatar{width:42px;height:42px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--accent);flex-shrink:0;text-transform:uppercase}
+.chat-avatar.group{border-radius:var(--radius-sm);background:var(--accent-dim);color:var(--accent)}
+.chat-info{flex:1;min-width:0}
+.chat-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-preview{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.chat-time{font-size:11px;color:var(--text3);flex-shrink:0}
+
+.main-panel{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-header{height:var(--header-h);padding:0 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--bg2)}
+.chat-header .back-btn{display:none;background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;padding:4px}
+.chat-header-info{flex:1}
+.chat-header-info .name{font-size:15px;font-weight:600}
+.chat-header-info .status{font-size:12px;color:var(--text2)}
+.messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:4px}
+.message{max-width:65%;padding:10px 14px;border-radius:var(--radius);font-size:14px;line-height:1.45;word-break:break-word;position:relative;animation:fadeInUp .2s}
+.message.sent{align-self:flex-end;background:var(--accent);color:#000;border-bottom-right-radius:4px}
+.message.received{align-self:flex-start;background:var(--bg3);border-bottom-left-radius:4px}
+.message .meta{font-size:10px;opacity:.6;margin-top:4px;text-align:right}
+.message .sender{font-size:11px;font-weight:600;color:var(--accent);margin-bottom:2px}
+.message.error-text{color:var(--red);font-style:italic;font-size:12px}
+.typing-indicator{align-self:flex-start;padding:10px 14px;background:var(--bg3);border-radius:var(--radius);font-size:13px;color:var(--text2);display:none}
+.typing-dots span{animation:blink 1.4s infinite both;font-size:18px}
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+
+.input-area{padding:12px 20px;border-top:1px solid var(--border);background:var(--bg2);display:flex;gap:8px;align-items:flex-end}
+.input-area textarea{flex:1;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);resize:none;outline:none;max-height:120px;min-height:42px;line-height:1.4;color:var(--text)}
+.input-area textarea:focus{border-color:var(--accent)}
+.icon-btn{width:42px;height:42px;border:none;border-radius:50%;background:var(--bg3);color:var(--text2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;border:1px solid var(--border)}
+.icon-btn:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
+.icon-btn.recording{background:var(--red);color:#fff;border-color:var(--red);animation:pulse 1s infinite}
+.send-btn{width:42px;height:42px;border:none;border-radius:50%;background:var(--accent);color:#000;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;flex-shrink:0}
+.send-btn:hover{background:var(--accent2)}
+.preview-bar{padding:8px 20px;border-top:1px solid var(--border);background:var(--bg2);display:none;gap:8px;align-items:center}
+.preview-bar.show{display:flex}
+.preview-bar img{max-height:80px;border-radius:var(--radius-sm);border:1px solid var(--border)}
+.preview-bar .filename{flex:1;font-size:13px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preview-bar .remove{background:none;border:none;color:var(--red);cursor:pointer;font-size:16px;padding:4px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.no-chat{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:14px}
+.no-chats{padding:40px 20px;text-align:center;color:var(--text3);font-size:13px;line-height:1.5}
+.no-chats .icon{font-size:40px;margin-bottom:12px;opacity:.5}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;width:100%;max-width:360px}
+.modal h3{font-size:16px;margin-bottom:16px}
+.modal .field{margin-bottom:12px}
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+.modal-actions .btn{flex:1}
+
+@keyframes fadeInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+@media(max-width:700px){
+  .sidebar{position:fixed;inset:0;z-index:50;width:100%;transform:translateX(0);transition:transform .25s}
+  .sidebar.hidden{transform:translateX(-100%);pointer-events:none}
+  .chat-header .back-btn{display:block}
+  .message{max-width:85%}
+}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="auth-box">
+    <h1><span>tak tak</span></h1>
+    <p class="subtitle">семейный мессенджер</p>
+    <div class="auth-error" id="authError"></div>
+    <div id="loginForm">
+      <div class="field"><label>Имя</label><input id="loginUser" placeholder="твоё имя"></div>
+      <div class="field"><label>Пароль</label><input id="loginPass" type="password" placeholder="пароль"></div>
+      <button class="btn btn-primary" onclick="doLogin()">Войти</button>
+      <div class="auth-toggle">нет аккаунта? <a onclick="showRegister()">создать</a></div>
+    </div>
+    <div id="registerForm" style="display:none">
+      <div class="field"><label>Имя</label><input id="regUser" placeholder="выбери имя"></div>
+      <div class="field"><label>Пароль</label><input id="regPass" type="password" placeholder="надёжный пароль"></div>
+      <button class="btn btn-primary" onclick="doRegister()">Создать</button>
+      <div class="auth-toggle">уже есть аккаунт? <a onclick="showLogin()">войти</a></div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h2><span>tak tak</span></h2>
+      <button onclick="showNewChatModal()" title="Новый чат">+</button>
+    </div>
+    <div class="chat-list" id="chatList">
+      <div class="no-chats" id="noChats"><div class="icon">💬</div>Пока нет чатов<br>нажми + чтобы начать</div>
+    </div>
+  </aside>
+  <div class="main-panel" id="mainPanel" ondragover="event.preventDefault();this.style.outline='2px dashed var(--accent)'" ondragleave="this.style.outline='none'" ondrop="event.preventDefault();this.style.outline='none';handleFileDrop(event)">
+    <div class="chat-header" id="chatHeader" style="display:none">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="chat-header-info">
+        <div class="name" id="chatName"></div>
+        <div class="status" id="chatStatus"></div>
+      </div>
+    </div>
+    <div class="messages" id="messages" style="display:none"></div>
+    <div class="typing-indicator" id="typingIndicator"><span class="typing-dots">печатает<span>.</span><span>.</span><span>.</span></span></div>
+    <div class="preview-bar" id="previewBar">
+      <img id="previewImg" style="display:none">
+      <div class="filename" id="previewName"></div>
+      <button class="remove" onclick="clearPreview()">✕</button>
+    </div>
+    <div class="input-area" id="inputArea" style="display:none">
+      <input type="file" id="fileInput" accept="image/*,audio/*,.pdf,.doc,.docx,.txt" style="display:none" onchange="handleFileSelect(event)">
+      <button class="icon-btn" onclick="document.getElementById('fileInput').click()" title="Файл">📎</button>
+      <button class="icon-btn" id="voiceBtn" onmousedown="startVoice()" onmouseup="stopVoice()" ontouchstart="startVoice()" ontouchend="stopVoice()" title="Голосовое">🎤</button>
+      <textarea id="msgInput" rows="1" placeholder="Сообщение..."></textarea>
+      <button class="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="no-chat" id="noChat">выбери чат или начни новый</div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="newChatModal">
+  <div class="modal">
+    <h3>Новый чат</h3>
+    <div id="userList"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('newChatModal')">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== STATE ==========
+let ws = null;
+let myUsername = '';
+let myPrivateKey = null;   // CryptoKey (ECDH P-256 private)
+let myPublicKeyB64 = '';    // base64 raw public key
+let chats = [];
+let users = [];
+let activeChatId = null;
+let chatKeys = {};          // chatId → AES CryptoKey (derived from ECDH)
+let typingTimers = {};
+let pendingChats = {};      // tempId → { targetUsername }
+
+// ========== CRYPTO HELPERS ==========
+function arrToB64(arr) { return btoa(String.fromCharCode(...arr)); }
+function b64ToArr(b64) { return Uint8Array.from(atob(b64), c => c.charCodeAt(0)); }
+
+async function generateKeyPair() {
+  return crypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' },
+    true, ['deriveKey', 'deriveBits']
+  );
+}
+
+async function exportPublicKey(key) {
+  const raw = await crypto.subtle.exportKey('raw', key);
+  return arrToB64(new Uint8Array(raw));
+}
+
+async function exportPrivateKeyJWK(key) {
+  return crypto.subtle.exportKey('jwk', key);
+}
+
+async function importPrivateKeyJWK(jwk) {
+  return crypto.subtle.importKey('jwk', jwk, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey', 'deriveBits']);
+}
+
+async function deriveAESKey(privateKey, peerPublicKeyB64) {
+  const raw = b64ToArr(peerPublicKeyB64);
+  const pubKey = await crypto.subtle.importKey('raw', raw, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  return crypto.subtle.deriveKey(
+    { name: 'ECDH', public: pubKey },
+    privateKey,
+    { name: 'AES-GCM', length: 256 },
+    false, ['encrypt', 'decrypt']
+  );
+}
+
+async function encrypt(text, aesKey) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const enc = new TextEncoder().encode(text);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, enc);
+  return JSON.stringify({ iv: arrToB64(iv), ct: arrToB64(new Uint8Array(ct)) });
+}
+
+async function decrypt(payload, aesKey) {
+  try {
+    const { iv, ct } = JSON.parse(payload);
+    const ivBuf = b64ToArr(iv);
+    const ctBuf = b64ToArr(ct);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ivBuf }, aesKey, ctBuf);
+    return new TextDecoder().decode(pt);
+  } catch {
+    return '[не удалось расшифровать]';
+  }
+}
+
+async function hashPassword(password, salt) {
+  const enc = new TextEncoder();
+  const km = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-512' }, km, 512
+  );
+  return arrToB64(new Uint8Array(bits));
+}
+
+// ========== KEY MANAGEMENT ==========
+function storeKeys(username, privateKeyJWK, publicKeyB64) {
+  localStorage.setItem('taktak_keys_' + username, JSON.stringify({ jwk: privateKeyJWK, pub: publicKeyB64 }));
+}
+
+function loadKeys(username) {
+  const raw = localStorage.getItem('taktak_keys_' + username);
+  return raw ? JSON.parse(raw) : null;
+}
+
+async function ensurePrivateKey(username) {
+  if (myPrivateKey) return myPrivateKey;
+  const stored = loadKeys(username);
+  if (!stored) return null;
+  myPrivateKey = await importPrivateKeyJWK(stored.jwk);
+  myPublicKeyB64 = stored.pub;
+  return myPrivateKey;
+}
+
+// ========== E2E KEY DERIVATION PER CHAT ==========
+async function getChatKey(chatId, peerUsername) {
+  if (chatKeys[chatId]) return chatKeys[chatId];
+
+  // Fetch peer's public key from server
+  const pubKeyB64 = await fetchPublicKey(peerUsername);
+  if (!pubKeyB64) return null;
+
+  await ensurePrivateKey(myUsername);
+  if (!myPrivateKey) return null;
+
+  const aesKey = await deriveAESKey(myPrivateKey, pubKeyB64);
+  chatKeys[chatId] = aesKey;
+  return aesKey;
+}
+
+function fetchPublicKey(username) {
+  return new Promise((resolve) => {
+    const handler = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'public-key' && msg.username === username) {
+        ws.removeEventListener('message', handler);
+        resolve(msg.publicKey);
+      }
+    };
+    ws.addEventListener('message', handler);
+    ws.send(JSON.stringify({ type: 'get-public-key', username }));
+    setTimeout(() => { ws.removeEventListener('message', handler); resolve(null); }, 3000);
+  });
+}
+
+// ========== AUTH ==========
+function showRegister() {
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('registerForm').style.display = 'block';
+  document.getElementById('authError').style.display = 'none';
+}
+function showLogin() {
+  document.getElementById('loginForm').style.display = 'block';
+  document.getElementById('registerForm').style.display = 'none';
+  document.getElementById('authError').style.display = 'none';
+}
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function doRegister() {
+  const username = document.getElementById('regUser').value.trim();
+  const password = document.getElementById('regPass').value;
+  if (!username || !password) return showAuthError('заполни все поля');
+
+  const salt = arrToB64(crypto.getRandomValues(new Uint8Array(16)));
+  const passwordHash = await hashPassword(password, salt);
+  const kp = await generateKeyPair();
+  const publicKeyB64 = await exportPublicKey(kp.publicKey);
+  const privateKeyJWK = await exportPrivateKeyJWK(kp.privateKey);
+
+  // Store keys locally
+  storeKeys(username, privateKeyJWK, publicKeyB64);
+  localStorage.setItem('taktak_user_' + username, JSON.stringify({ username, salt, passwordHash }));
+  myPrivateKey = kp.privateKey;
+  myPublicKeyB64 = publicKeyB64;
+
+  connectWS(() => {
+    ws.send(JSON.stringify({
+      type: 'register', username, publicKey: publicKeyB64, salt, passwordHash
+    }));
+  });
+}
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  if (!username || !password) return showAuthError('заполни все поля');
+
+  const storedKeys = loadKeys(username);
+  if (!storedKeys) return showAuthError('ключ не найден — зарегистрируйся заново');
+
+  // Restore private key
+  myPrivateKey = await importPrivateKeyJWK(storedKeys.jwk);
+  myPublicKeyB64 = storedKeys.pub;
+
+  connectWS(() => {
+    ws.send(JSON.stringify({ type: 'login', username, password }));
+  });
+}
+
+// ========== WEBSOCKET ==========
+function connectWS(onOpen) {
+  if (ws && ws.readyState <= 1) return onOpen && onOpen();
+
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+
+  ws.onopen = () => onOpen && onOpen();
+  ws.onmessage = (e) => handleServerMessage(JSON.parse(e.data));
+  ws.onclose = () => {
+    console.log('[ws] disconnected, retrying in 3s...');
+    setTimeout(() => connectWS(), 3000);
+  };
+}
+
+function handleServerMessage(msg) {
+  switch (msg.type) {
+    case 'register-ok':
+      myUsername = document.getElementById('regUser').value.trim();
+      // Store session info
+      const regUser = document.getElementById('regUser').value.trim();
+      localStorage.setItem('taktak_user_' + regUser, JSON.stringify({
+        username: regUser,
+        salt: '',  // Will be set properly on next login
+      }));
+      enterApp();
+      // Trigger login to get user list
+      setTimeout(() => ws.send(JSON.stringify({ type: 'login', username: myUsername, password: '' })), 200);
+      break;
+
+    case 'login-ok':
+      myUsername = msg.username;
+      users = msg.users;
+      chats = msg.chats.map(c => ({ ...c, preview: '', time: '' }));
+      ensurePrivateKey(myUsername);
+      enterApp();
+      break;
+
+    case 'messages':
+      handleMessagesHistory(msg);
+      break;
+
+    case 'message':
+      handleIncomingMessage(msg);
+      break;
+
+    case 'message-sent':
+      handleMessageSent(msg);
+      break;
+
+    case 'user-list':
+      users = msg.users;
+      break;
+
+    case 'user-online':
+      updateOnlineStatus(msg.username, true);
+      break;
+
+    case 'user-offline':
+      updateOnlineStatus(msg.username, false);
+      break;
+
+    case 'chat-created':
+      chats.push({ ...msg.chat, preview: '', time: '' });
+      renderChatList();
+      break;
+
+    case 'typing':
+      showTyping(msg.chatId, msg.from);
+      break;
+
+    case 'public-key':
+      // Handled by fetchPublicKey listener
+      break;
+
+    case 'error':
+      if (document.getElementById('auth').style.display !== 'none') {
+        showAuthError(msg.message);
+      }
+      break;
+  }
+}
+
+// ========== APP ENTRY ==========
+function enterApp() {
+  document.getElementById('auth').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  renderChatList();
+}
+
+// ========== CHAT LIST ==========
+function renderChatList() {
+  const list = document.getElementById('chatList');
+  const noChats = document.getElementById('noChats');
+
+  if (!chats.length) {
+    list.innerHTML = '';
+    list.appendChild(noChats);
+    noChats.style.display = 'block';
+    return;
+  }
+  noChats.style.display = 'none';
+
+  list.innerHTML = chats.map(c => {
+    const initial = (c.name || c.members.find(m => m !== myUsername) || '?')[0];
+    const isGroup = c.isGroup;
+    const active = c.id === activeChatId ? ' active' : '';
+    return `<div class="chat-item${active}" onclick="openChat(${c.id})">
+      <div class="chat-avatar${isGroup ? ' group' : ''}">${initial}</div>
+      <div class="chat-info">
+        <div class="chat-name">${esc(c.name || c.members.filter(m => m !== myUsername).join(', '))}</div>
+        <div class="chat-preview">${esc(c.preview || (isGroup ? c.members.length + ' участников' : 'нажми чтобы открыть'))}</div>
+      </div>
+      ${c.time ? `<div class="chat-time">${c.time}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ========== OPEN CHAT ==========
+async function openChat(chatId) {
+  activeChatId = chatId;
+  const chat = chats.find(c => c.id === chatId);
+  if (!chat) return;
+
+  document.getElementById('sidebar').classList.add('hidden');
+  document.getElementById('chatHeader').style.display = 'flex';
+  document.getElementById('chatName').textContent = chat.name || chat.members.filter(m => m !== myUsername).join(', ');
+  document.getElementById('chatStatus').textContent = chat.isGroup ? chat.members.length + ' участников' : 'в сети';
+  document.getElementById('messages').style.display = 'flex';
+  document.getElementById('inputArea').style.display = 'flex';
+  document.getElementById('noChat').style.display = 'none';
+  document.getElementById('messages').innerHTML = '<div style="text-align:center;color:var(--text3);padding:20px;font-size:13px">загрузка...</div>';
+
+  renderChatList();
+
+  // Load history
+  ws.send(JSON.stringify({ type: 'get-messages', chatId }));
+
+  // Pre-derive chat key
+  const peer = chat.members.find(m => m !== myUsername);
+  if (peer && !chat.isGroup) {
+    getChatKey(chatId, peer); // fire and forget — will be ready by the time user types
+  }
+
+  setTimeout(() => document.getElementById('msgInput').focus(), 100);
+}
+
+function goBack() {
+  document.getElementById('sidebar').classList.remove('hidden');
+}
+
+// ========== MESSAGE HISTORY ==========
+async function handleMessagesHistory(msg) {
+  if (msg.chatId !== activeChatId) return;
+  const container = document.getElementById('messages');
+  container.innerHTML = '';
+
+  if (!msg.messages || !msg.messages.length) {
+    container.innerHTML = '<div style="text-align:center;color:var(--text3);padding:40px;font-size:13px">начни переписку</div>';
+    return;
+  }
+
+  const chat = chats.find(c => c.id === msg.chatId);
+  const peer = chat?.members.find(m => m !== myUsername);
+  let aesKey = null;
+  if (peer && !chat.isGroup) aesKey = await getChatKey(msg.chatId, peer);
+
+  for (const m of msg.messages) {
+    let text = m.encrypted_payload;
+    let fileUrl = null;
+    let msgType = m.message_type || 'text';
+
+    if (aesKey && text.startsWith('{')) {
+      try { text = await decrypt(text, aesKey); } catch {}
+    }
+
+    // Parse file/image/voice payloads
+    if (msgType !== 'text' && text.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(text);
+        fileUrl = parsed.url;
+        text = parsed.name || '';
+      } catch {}
+    }
+
+    const displayText = msgType === 'voice' ? '🎤 Голосовое сообщение'
+      : msgType === 'image' ? `📷 ${text || 'Изображение'}`
+      : msgType === 'file' ? `📎 ${text || 'Файл'}`
+      : text;
+
+    const isMine = m.from_user === myUsername;
+    appendMessageToDOM({
+      from: m.from_user, text: displayText, messageType: msgType,
+      timestamp: m.timestamp, chatId: msg.chatId, fileUrl,
+    }, isMine);
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+// ========== MESSAGING ==========
+async function sendMessage() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text && !pendingFile) return;
+  if (!activeChatId) return;
+
+  const chat = chats.find(c => c.id === activeChatId);
+  if (!chat) return;
+
+  const peer = chat.members.find(m => m !== myUsername);
+
+  // Handle file upload
+  if (pendingFile) {
+    const upload = await uploadFile(pendingFile);
+    if (upload.ok) {
+      const isImage = pendingFile.type.startsWith('image/');
+      let payload = JSON.stringify({ url: upload.url, name: pendingFile.name, type: isImage ? 'image' : 'file', size: pendingFile.size });
+
+      if (peer && !chat.isGroup) {
+        const aesKey = await getChatKey(activeChatId, peer);
+        if (aesKey) payload = await encrypt(payload, aesKey);
+      }
+
+      ws.send(JSON.stringify({
+        type: 'message', to: peer, chatId: chat.id,
+        encryptedPayload: payload, messageType: isImage ? 'image' : 'file',
+      }));
+
+      const displayText = isImage ? `📷 ${pendingFile.name}` : `📎 ${pendingFile.name}`;
+      appendMessageToDOM({ from: myUsername, text: displayText, messageType: isImage ? 'image' : 'file', timestamp: Date.now(), chatId: activeChatId, fileUrl: upload.url }, true);
+      chat.preview = displayText;
+      chat.time = formatTime(Date.now());
+      renderChatList();
+    }
+    clearPreview();
+  }
+
+  // Handle text message
+  if (text) {
+    let payload = text;
+    if (peer && !chat.isGroup) {
+      const aesKey = await getChatKey(activeChatId, peer);
+      if (aesKey) payload = await encrypt(text, aesKey);
+    }
+
+    ws.send(JSON.stringify({
+      type: 'message', to: peer, chatId: chat.id, tempId: Date.now(),
+      encryptedPayload: payload, messageType: 'text',
+    }));
+
+    appendMessageToDOM({ from: myUsername, text, messageType: 'text', timestamp: Date.now(), chatId: activeChatId }, true);
+    chat.preview = text.substring(0, 50);
+    chat.time = formatTime(Date.now());
+    renderChatList();
+  }
+
+  input.value = '';
+  input.style.height = 'auto';
+}
+
+function handleIncomingMessage(msg) {
+  const chat = chats.find(c => c.id === msg.chatId);
+  if (!chat) {
+    chats.push({ id: msg.chatId, name: null, isGroup: false, members: [myUsername, msg.from], preview: '', time: formatTime(msg.timestamp) });
+    renderChatList();
+  }
+
+  const updatedChat = chats.find(c => c.id === msg.chatId);
+  const peer = updatedChat?.members.find(m => m !== myUsername);
+  let displayText = msg.encryptedPayload;
+  let fileUrl = null;
+  const msgType = msg.messageType || 'text';
+
+  (async () => {
+    if (peer && !updatedChat.isGroup) {
+      const aesKey = await getChatKey(msg.chatId, peer);
+      if (aesKey && displayText.startsWith('{')) {
+        try { displayText = await decrypt(displayText, aesKey); } catch {}
+      }
+    }
+
+    if (msgType !== 'text' && displayText.startsWith('{')) {
+      try { const p = JSON.parse(displayText); fileUrl = p.url; displayText = p.name || ''; } catch {}
+    }
+
+    const finalText = msgType === 'voice' ? '🎤 Голосовое сообщение'
+      : msgType === 'image' ? `📷 ${displayText || 'Изображение'}`
+      : msgType === 'file' ? `📎 ${displayText || 'Файл'}`
+      : displayText;
+
+    if (updatedChat) {
+      updatedChat.preview = finalText.substring(0, 50);
+      updatedChat.time = formatTime(msg.timestamp);
+      renderChatList();
+    }
+    if (msg.chatId === activeChatId) {
+      appendMessageToDOM({ from: msg.from, text: finalText, messageType: msgType, fileUrl, timestamp: msg.timestamp, chatId: msg.chatId }, false);
+      document.getElementById('typingIndicator').style.display = 'none';
+    }
+  })();
+}
+
+function handleMessageSent(msg) {
+  // Update temp chat ID if server assigned a real one
+  if (msg.tempId && msg.chatId !== msg.tempId) {
+    const idx = chats.findIndex(c => c.id === msg.tempId);
+    if (idx !== -1) {
+      chats[idx].id = msg.chatId;
+      if (activeChatId === msg.tempId) activeChatId = msg.chatId;
+      renderChatList();
+    }
+  }
+}
+
+function appendMessageToDOM(msg, isMine) {
+  const container = document.getElementById('messages');
+  if (container.children.length === 1 && container.firstElementChild?.textContent?.includes('начни')) {
+    container.innerHTML = '';
+  }
+  const div = document.createElement('div');
+  div.className = 'message ' + (isMine ? 'sent' : 'received');
+  const time = new Date(msg.timestamp).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const senderHtml = !isMine && chats.find(c => c.id === msg.chatId)?.isGroup
+    ? `<div class="sender">${esc(msg.from)}</div>` : '';
+
+  let content = '';
+  if (msg.messageType === 'image' && msg.fileUrl) {
+    content = `<img src="${msg.fileUrl}" style="max-width:100%;border-radius:8px;cursor:pointer" onclick="window.open('${msg.fileUrl}','_blank')">`;
+    if (msg.text) content += `<div class="text">${esc(msg.text)}</div>`;
+  } else if (msg.messageType === 'voice') {
+    content = `<div style="display:flex;align-items:center;gap:8px"><span>🎤</span><audio src="${msg.fileUrl || ''}" controls style="height:32px;max-width:200px"></audio></div>`;
+  } else if (msg.messageType === 'file' && msg.fileUrl) {
+    content = `<a href="${msg.fileUrl}" target="_blank" style="display:flex;align-items:center;gap:6px;text-decoration:none;color:inherit"><span>📎</span><span>${esc(msg.text || 'Файл')}</span></a>`;
+  } else {
+    content = `<div class="text">${esc(msg.text || '')}</div>`;
+  }
+
+  div.innerHTML = `${senderHtml}${content}<div class="meta">${time} ${isMine ? '✓' : ''}</div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ========== FILE UPLOAD ==========
+let pendingFile = null;
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  showPreview(file);
+}
+
+function handleFileDrop(e) {
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  showPreview(file);
+}
+
+function showPreview(file) {
+  pendingFile = file;
+  const bar = document.getElementById('previewBar');
+  const img = document.getElementById('previewImg');
+  const name = document.getElementById('previewName');
+
+  name.textContent = file.name + ' (' + formatSize(file.size) + ')';
+  bar.classList.add('show');
+
+  if (file.type.startsWith('image/')) {
+    const reader = new FileReader();
+    reader.onload = (e) => { img.src = e.target.result; img.style.display = 'block'; };
+    reader.readAsDataURL(file);
+  } else {
+    img.style.display = 'none';
+  }
+}
+
+function clearPreview() {
+  pendingFile = null;
+  document.getElementById('previewBar').classList.remove('show');
+  document.getElementById('previewImg').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+async function uploadFile(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch('/upload', { method: 'POST', body: formData });
+  return await res.json();
+}
+
+// ========== VOICE RECORDING ==========
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+
+async function startVoice() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
+    audioChunks = [];
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(audioChunks, { type: 'audio/webm' });
+      if (blob.size > 100) sendVoice(blob);
+    };
+    mediaRecorder.start();
+    isRecording = true;
+    document.getElementById('voiceBtn').classList.add('recording');
+  } catch (err) {
+    console.error('Mic error:', err);
+  }
+}
+
+function stopVoice() {
+  if (mediaRecorder && isRecording) {
+    mediaRecorder.stop();
+    isRecording = false;
+    document.getElementById('voiceBtn').classList.remove('recording');
+  }
+}
+
+async function sendVoice(blob) {
+  if (!activeChatId) return;
+  const chat = chats.find(c => c.id === activeChatId);
+  if (!chat) return;
+
+  // Upload voice file
+  const file = new File([blob], `voice_${Date.now()}.webm`, { type: 'audio/webm' });
+  const upload = await uploadFile(file);
+  if (!upload.ok) return;
+
+  const peer = chat.members.find(m => m !== myUsername);
+  let payload = JSON.stringify({ url: upload.url, name: 'Голосовое', type: 'voice' });
+
+  if (peer && !chat.isGroup) {
+    const aesKey = await getChatKey(activeChatId, peer);
+    if (aesKey) payload = await encrypt(payload, aesKey);
+  }
+
+  ws.send(JSON.stringify({
+    type: 'message', to: peer, chatId: chat.id,
+    encryptedPayload: payload, messageType: 'voice',
+  }));
+
+  appendMessageToDOM({ from: myUsername, text: '🎤 Голосовое сообщение', messageType: 'voice', timestamp: Date.now(), chatId: activeChatId }, true);
+  chat.preview = '🎤 Голосовое';
+  chat.time = formatTime(Date.now());
+  renderChatList();
+}
+
+// ========== TYPING ==========
+let typingTimeout = null;
+document.getElementById('msgInput').addEventListener('input', function() {
+  if (!activeChatId) return;
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+  if (!typingTimeout) ws.send(JSON.stringify({ type: 'typing', chatId: activeChatId }));
+  clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(() => { typingTimeout = null; }, 2000);
+});
+
+document.getElementById('msgInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+function showTyping(chatId, from) {
+  if (chatId !== activeChatId) return;
+  const el = document.getElementById('typingIndicator');
+  el.innerHTML = `<span style="font-size:12px;color:var(--accent)">${esc(from)}</span> <span class="typing-dots">печатает<span>.</span><span>.</span><span>.</span></span>`;
+  el.style.display = 'block';
+  clearTimeout(typingTimers[chatId]);
+  typingTimers[chatId] = setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function updateOnlineStatus() {}
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+}
+
+// ========== NEW CHAT MODAL ==========
+function showNewChatModal() {
+  const list = document.getElementById('userList');
+  if (!users.length) {
+    list.innerHTML = '<p style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">Пока нет других пользователей</p>';
+  } else {
+    list.innerHTML = users.map(u => `
+      <div class="chat-item" onclick="startChat('${esc(u.username)}')">
+        <div class="chat-avatar">${u.username[0].toUpperCase()}</div>
+        <div class="chat-info"><div class="chat-name">${esc(u.username)}</div><div class="chat-preview">нажми чтобы начать чат</div></div>
+      </div>`).join('');
+  }
+  document.getElementById('newChatModal').classList.add('show');
+}
+
+function startChat(username) {
+  closeModal('newChatModal');
+  const existing = chats.find(c => !c.isGroup && c.members.includes(username));
+  if (existing) return openChat(existing.id);
+
+  // Create temp chat — server will assign real ID on first message
+  const tempId = Date.now();
+  chats.push({ id: tempId, name: null, isGroup: false, members: [myUsername, username], preview: '', time: '' });
+  renderChatList();
+  openChat(tempId);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// ========== INIT ==========
+window.addEventListener('load', () => {
+  // Find any stored username
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith('taktak_user_')) {
+      const username = key.replace('taktak_user_', '');
+      document.getElementById('loginUser').value = username;
+      break;
+    }
+  }
+});
+</script>
+</body>
+</html>
